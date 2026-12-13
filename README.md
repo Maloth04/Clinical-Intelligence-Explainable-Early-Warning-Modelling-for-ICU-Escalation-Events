@@ -1,15 +1,18 @@
 **Calibrated, explainable early warning of ICU escalation events.**
+
 A reproducible research pipeline with honest evaluation, tested serving and simulated drift monitoring.
 
 ## Overview
 
 Early-warning models usually report discrimination and stop. This project asks a harder question on public ICU data:
 
-> **Does a calibrated XGBoost model predict ICU escalation events within 4 h better than NEWS2 and better than a model that sees only *measurement patterns*, and do its SHAP explanations reflect what the model actually uses?**
+**Does a calibrated XGBoost model predict ICU escalation events within 4 h better than NEWS2 and better than a model that sees only *measurement patterns*, and do its SHAP explanations reflect what the model actually uses?**
 
-Clinical records carry signal in *when and what clinicians choose to measure*. A model can look accurate partly because it reads clinician attention rather than physiology. This repository measures that directly with a **behaviour-only baseline**, tests explanations for **faithfulness** and not just stability, and wraps the result in a tested, versioned service.
+Clinical records carry signal in *when and what clinicians choose to measure*.
+A model can look accurate partly because it reads clinician attention rather than physiology. This repository measures that directly with a **behaviour-only baseline**, tests explanations for **faithfulness** and not just stability, and wraps the result in a tested, versioned service.
 
-**What is new, and what is not.** The contribution is a pre-specified comparison against the behaviour-only baseline, a faithfulness test for explanations, and a reproducible implementation. The models and explanation methods are not new.
+**What is new, and what is not.** 
+The contribution is a pre-specified comparison against the behaviour-only baseline, a faithfulness test for explanations, and a reproducible implementation. The models and explanation methods are not new.
 
 | **Task** | Predict a composite escalation event at 4 h and 8 h horizons |
 | **Endpoint** | Vasopressor initiation, invasive mechanical ventilation, or cardiac arrest |

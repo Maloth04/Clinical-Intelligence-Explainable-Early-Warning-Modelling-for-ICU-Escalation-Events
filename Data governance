@@ -50,13 +50,4 @@ PhysioNet's policy of 24 September 2025 governs. It supersedes an April 2023 pos
 
 - GDPR-conscious practice: data minimisation, purpose limitation, no re-identification attempts.
 - This prototype makes no regulatory compliance claim. Decision-support software can fall under EU medical-device rules, and the EU AI Act treats many healthcare AI systems as high risk.
-
-## 8. Before each release: checklist
-
-- [ ] `git status` and diff show no data files or notebook outputs
-- [ ] No weights, SHAP samples or payloads derived from credentialed data
-- [ ] Container uses the toy model only
-- [ ] Dataset versions pinned and documented
-- [ ] No individual records, images or notes in figures or text
-- [ ] Access log up to date (outside the repository)
 - [ ] Supervisor has agreed to publication, if applicable

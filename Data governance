@@ -1,0 +1,62 @@
+# Data governance
+## 1. Datasets and access
+
+| Dataset | Access | Notes |
+
+| MIMIC-IV | Credentialed (PhysioNet account, training, signed data-use agreement) | Never committed to this repository. Pin the version explicitly |
+| eICU-CRD | Credentialed, separate agreement | Used only if enough events are available |
+| MIMIC-IV Demo, eICU Demo | Open | MIMIC-IV Demo: 100 patients, Open Database License (ODbL) v1.0 |
+
+- Each person needs their own credentialed access. PhysioNet states that sharing data within teams or classes is not permitted.
+- Access terms can change. PhysioNet introduced updated access policies for some datasets in July 2025 under a US Department of Justice data security rule. Confirm your access status for every dataset before planning work on it.
+- Record each dataset, version and access date in an access log kept **outside** this repository.
+
+## 2. What must never enter the repository
+
+- Raw or processed data from credentialed datasets, in any format (`.csv`, `.parquet`, `.db`, notebooks with outputs).
+- Row-level derived files, including feature tables, window tables and prediction files.
+- Model weights, SHAP background samples, feature statistics and example payloads derived from credentialed data, **unless** the data-use agreement has been checked for that artefact.
+- Local configuration (`configs/local.yaml`) and credentials.
+
+## 3. Large language models and online services
+
+PhysioNet's policy of 24 September 2025 governs. It supersedes an April 2023 post that named specific services as acceptable.
+
+- Local LLMs are strongly recommended, so that the data never leaves your control.
+- Third-party LLM services and APIs require zero data retention, no use of data for model training, and no human review. Many services retain data by default, and a "zero retention" claim may be insufficient because of logging or caching. If a service's practices cannot be verified, do not use it.
+- This covers chat tools and coding assistants as well as APIs.
+- **Practical rule for this project:** do not paste, upload or describe row-level credentialed data in any chat or coding tool. Use synthetic or open-demo data to debug. Treat aggregate results with caution and check PhysioNet's current wording before sharing them with an online service.
+
+## 4. Publishing results
+
+- Individual MIMIC records, images and clinical notes may not be published in papers or the repository without explicit consent. Use synthetic examples, or reproduce data already published in the original MIMIC papers.
+- Aggregate statistics and figures should be reviewed for small cells. Subgroup counts with very few events can allow re-identification risk and are also statistically unreliable.
+- Do not attempt to re-identify any patient, and do not link records to outside data.
+- Agree the plan with your supervisor before publishing results or the repository, if the work overlaps with a thesis.
+
+## 5. Open demo data
+
+- The open demos are used for pipeline testing only. They are far too small for meaningful metrics, and this repository never reports performance from them.
+- The ODbL requires attribution, and requires share-alike for publicly used derivative databases. Check the licence text before publishing any dataset derived from a demo.
+- The public container ships a toy model trained on demo or synthetic data, clearly labelled.
+
+## 6. Reproducibility and version control
+
+- Pin dataset versions in code and config (for example `mimiciv_v2_2_hosp`). Unversioned BigQuery datasets were replaced by v3.1 on 25 November 2024, which silently changes results.
+- Record versions, seeds and the commit hash for every run (MLflow).
+- Keep the patient identifier (`subject_id`, `uniquepid`) out of any public output.
+
+## 7. Compliance posture
+
+- GDPR-conscious practice: data minimisation, purpose limitation, no re-identification attempts.
+- This prototype makes no regulatory compliance claim. Decision-support software can fall under EU medical-device rules, and the EU AI Act treats many healthcare AI systems as high risk.
+
+## 8. Before each release: checklist
+
+- [ ] `git status` and diff show no data files or notebook outputs
+- [ ] No weights, SHAP samples or payloads derived from credentialed data
+- [ ] Container uses the toy model only
+- [ ] Dataset versions pinned and documented
+- [ ] No individual records, images or notes in figures or text
+- [ ] Access log up to date (outside the repository)
+- [ ] Supervisor has agreed to publication, if applicable

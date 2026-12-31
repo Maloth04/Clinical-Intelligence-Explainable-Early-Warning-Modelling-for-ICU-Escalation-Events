@@ -1,19 +1,38 @@
-**Calibrated, explainable early warning of ICU escalation events.**
+<div align="center">
 
+# Clinical Intelligence
+
+**Calibrated, explainable early warning of ICU escalation events.**
 A reproducible research pipeline with honest evaluation, tested serving and simulated drift monitoring.
+
+![Status](https://img.shields.io/badge/status-pre--implementation-orange)
+![Use](https://img.shields.io/badge/use-research%20only-blue)
+![Clinical](https://img.shields.io/badge/clinical%20use-not%20permitted-red)
+![Reporting](https://img.shields.io/badge/reporting-TRIPOD%2BAI-informational)
+![Licence](https://img.shields.io/badge/licence-to%20be%20decided-lightgrey)
+
+[Research question](#research-question) · [Hypotheses](#hypotheses) · [Quick start](#quick-start) · [Architecture](#architecture) · [Data access](#data-access) · [Limitations](#limitations) · [Roadmap](#roadmap)
+
+</div>
+
+> [!WARNING]
+> **Research prototype. Not a medical device. Not for clinical use.**
+> Nothing here has been validated for patient care. No claim of clinical benefit is made.
+
+---
 
 ## Overview
 
 Early-warning models usually report discrimination and stop. This project asks a harder question on public ICU data:
 
-**Does a calibrated XGBoost model predict ICU escalation events within 4 h better than NEWS2 and better than a model that sees only *measurement patterns*, and do its SHAP explanations reflect what the model actually uses?**
+> **Does a calibrated XGBoost model predict ICU escalation events within 4 h better than NEWS2 and better than a model that sees only *measurement patterns*, and do its SHAP explanations reflect what the model actually uses?**
 
-Clinical records carry signal in *when and what clinicians choose to measure*.
-A model can look accurate partly because it reads clinician attention rather than physiology. This repository measures that directly with a **behaviour-only baseline**, tests explanations for **faithfulness** and not just stability, and wraps the result in a tested, versioned service.
+Clinical records carry signal in *when and what clinicians choose to measure*. A model can look accurate partly because it reads clinician attention rather than physiology. This repository measures that directly with a **behaviour-only baseline**, tests explanations for **faithfulness** and not just stability, and wraps the result in a tested, versioned service.
 
-**What is new, and what is not.** 
-The contribution is a pre-specified comparison against the behaviour-only baseline, a faithfulness test for explanations, and a reproducible implementation. The models and explanation methods are not new.
+**What is new, and what is not.** The contribution is a pre-specified comparison against the behaviour-only baseline, a faithfulness test for explanations, and a reproducible implementation. The models and explanation methods are not new.
 
+| | |
+|---|---|
 | **Task** | Predict a composite escalation event at 4 h and 8 h horizons |
 | **Endpoint** | Vasopressor initiation, invasive mechanical ventilation, or cardiac arrest |
 | **Development data** | MIMIC-IV (credentialed) |
@@ -23,16 +42,24 @@ The contribution is a pre-specified comparison against the behaviour-only baseli
 
 ## Project status
 
-| Component | Tier | Status |
+> [!NOTE]
+> This table is the source of truth for what exists. Do not assume a feature works unless it is marked **Done**.
 
-| Data pipeline and leakage tests | 1 | Planned |
+| Component | Tier | Status |
+|---|---|---|
+| Repository scaffold, CI, configs, docs templates | 1 | Done |
+| Windowing, patient-level and temporal splits, leakage guard (with tests) | 1 | Done |
+| FastAPI and dashboard skeletons | 1 | Skeleton only |
+| Metrics, patient-clustered bootstrap, decision curves, event counts (tested on synthetic data) | 1 | Done |
+| Endpoint mapping (item ids from documentation, not yet checked against data) | 1 | Documented, unvalidated |
+| Data extraction pipeline | 1 | Planned |
 | NEWS2, behaviour-only and XGBoost baselines | 1 | Planned |
 | Calibration and decision curve analysis | 1 | Planned |
 | SHAP stability and faithfulness tests | 1 | Planned |
-| FastAPI service, Docker, CI | 1 | Planned |
-| Streamlit dashboard | 1 | Planned |
+| Trained model served through the API | 1 | Planned |
+| Dashboard risk list and per-patient view | 1 | Planned |
 | Simulated drift monitoring | 1 | Planned |
-| Model card, governance note, limitations | 1 | Planned |
+| Model card, governance note, limitations | 1 | Templates only |
 | GRU comparison | 1 (optional) | Cut if schedule slips |
 | External validation on eICU | Conditional | Gated on data access |
 | Chest X-ray demonstration | Optional | Separate folder, no scientific claims |
@@ -48,7 +75,7 @@ In adult ICU stays, does a calibrated XGBoost model predict escalation events wi
 The primary metric is **AUROC at 4 h on the temporal test split**. Hypotheses, thresholds and the primary metric are frozen in a dated commit before that split is evaluated.
 
 | ID | Claim | Smallest meaningful effect | Decision rule |
-
+|---|---|---|---|
 | **P1** (primary) | XGBoost beats the behaviour-only model at 4 h | ΔAUROC 0.02 | 95% patient-clustered bootstrap interval excludes 0 and the point estimate is at least 0.02 |
 | **P2** | After recalibration, XGBoost is calibrated on the temporal test split | Slope 0.8 to 1.2 (pragmatic convention) | Slope point estimate in range; intercept and interval always reported |
 | **P3** | The model relies materially on measurement-pattern features | ΔAUROC 0.02 | Retraining without those features lowers AUROC by at least 0.02, interval excluding 0 |
@@ -57,6 +84,17 @@ The primary metric is **AUROC at 4 h on the temporal test split**. Hypotheses, t
 Secondary outcomes, not used to claim success: 8 h results, AUPRC, decision curves, subgroups, SHAP stability.
 
 ## Quick start
+
+> [!IMPORTANT]
+> These commands describe the **intended** interface. They work only once the matching component is marked **Done** in [Project status](#project-status).
+
+**Demo (no credentialed data needed).** Requires Docker and Docker Compose.
+
+```bash
+git clone https://github.com/<your-account>/clinical-intelligence.git
+cd clinical-intelligence
+docker compose up
+```
 
 This starts the API and dashboard with a **toy model trained on open demo or synthetic data**. It illustrates the software, not the research findings. The open demo datasets are far too small to produce meaningful metrics, so this repository never reports performance from them.
 
@@ -70,6 +108,7 @@ make install          # pinned dependencies
 # edit configs/local.yaml: data paths and dataset versions only; never commit it
 make data             # cohorts and splits
 make test-leakage     # patient-level and temporal leakage tests
+python scripts/event_counts.py windows.csv --labels label_4h label_8h   # events per split
 make train            # train and calibrate
 make evaluate         # metrics, calibration, utility, explanation tests
 ```
@@ -100,27 +139,44 @@ flowchart TD
 
 ```text
 clinical-intelligence/
-├── src/clinical_intelligence/
-│   ├── data/            # extraction, cleaning, windowing
-│   ├── features/        # includes the feature-group registry
-│   ├── models/
-│   ├── explain/
-│   ├── serving/
-│   └── monitoring/
-├── imaging/             # optional separate demonstration
-├── configs/             # YAML, no hard-coded paths
-├── api/
-├── dashboard/
-├── evaluation/
-├── tests/
+├── .github/
+│   ├── workflows/ci.yml          # lint, tests, container build
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
+├── configs/
+│   ├── default.yaml              # seeds, windows, splits, pinned dataset version
+│   ├── local.example.yaml        # copy to local.yaml (git-ignored)
+│   ├── endpoint_mapping.yaml
+│   └── features/feature_groups.yaml
+├── data/                         # git-ignored; raw, interim, processed
+├── dashboard/                    # Streamlit app
 ├── docs/
+│   ├── protocol.md               # frozen hypotheses, cohort, splits, open items
+│   ├── endpoint_mapping.md
+│   ├── step1_findings.md         # verified claims, corrections, open decisions
+│   ├── references.md             # checked references
 │   ├── model_card.md
 │   ├── data_governance.md
-│   ├── limitations.md
-│   └── endpoint_mapping.md
+│   └── limitations.md
+├── evaluation/                   # notes; code lives in src/clinical_intelligence/evaluation
+├── imaging/                      # optional separate demonstration
+├── examples/synthetic_demo.py    # end-to-end demo on SYNTHETIC data (not findings)
+├── notebooks/                    # drift simulation (planned)
+├── scripts/event_counts.py       # event counts per split, horizon, subgroup on your own data
+├── src/clinical_intelligence/
+│   ├── data/                     # windowing and splits (implemented), extraction (planned)
+│   ├── features/                 # feature-group registry
+│   ├── models/                   # baselines, XGBoost, calibration (planned)
+│   ├── evaluation/               # metrics, clustered bootstrap, decision curves, counts
+│   ├── explain/                  # SHAP, stability, faithfulness (planned)
+│   ├── serving/                  # FastAPI skeleton
+│   └── monitoring/               # drift on simulated shift (planned)
+├── tests/                        # leakage, splits, windowing, registry, API
+├── CONTRIBUTING.md
+├── Dockerfile
 ├── docker-compose.yml
-├── pyproject.toml
 ├── Makefile
+├── pyproject.toml
 └── README.md
 ```
 
@@ -133,10 +189,12 @@ clinical-intelligence/
 A **composite escalation event**. This is an escalation of treatment, not "deterioration" in general, and it partly reflects clinician decisions.
 
 | Component | MIMIC-IV | eICU-CRD | Mapping risk |
-
+|---|---|---|---|
 | Vasopressor initiation | Infusion records for a fixed drug list | Infusion-drug records, free-text names | Drug naming and start times differ |
 | Invasive ventilation | Procedure and charted ventilator records | Respiratory care and charting tables | Capture differs; invasive and non-invasive can be conflated |
 | Cardiac arrest | Needs a timed source; diagnosis codes alone carry no event time | Diagnosis entries with an offset | Event time and completeness differ |
+
+Full mappings: `docs/endpoint_mapping.md`.
 
 ### Cohort, windows and splits
 
@@ -145,13 +203,13 @@ A **composite escalation event**. This is an escalation of treatment, not "deter
 - A window is eligible only if no endpoint component occurred earlier in the stay. The cohort conditions on survival to the landmark time.
 - Death without escalation is a non-event in the primary analysis; a sensitivity analysis uses escalation or in-hospital death.
 - **Patient-level split** on the patient identifier (`subject_id`, `uniquepid`), never by stay, admission or window.
-- **Temporal test split:** the latest MIMIC-IV `anchor_year_group` is held out. Dates are shifted for de-identification, so only this coarse split is possible.
-- Events are counted per split, horizon and subgroup before the protocol is frozen. If the temporal test split has too few events (fewer than about 100), the primary analysis falls back to the patient-level test split and the temporal result is exploratory.
+- **Temporal test split:** MIMIC-IV dates are shifted per patient, with one `anchor_year_group` per patient, so each stay gets a calendar-year *range*. Stays certainly on or after a cutoff year are test; patients with stays on both sides, or with ambiguous stays, are excluded and counted.
+- Events are counted per split, horizon and subgroup before the protocol is frozen. Validation needs at least 100 events and preferably 200, and a precision-based sample-size calculation is run. If the temporal test split falls short, the primary analysis falls back to the patient-level test split and the temporal result is exploratory.
 
 ### Models
 
 | Model | Purpose |
-
+|---|---|
 | NEWS2 (reconstructed) | Clinical baseline, designed for ward patients and expected to saturate in ICU data; saturation is reported |
 | Behaviour-only model | Uses only what was measured, how recently and how often. Quantifies signal that is clinician attention rather than physiology |
 | XGBoost | Main model |
@@ -162,7 +220,7 @@ Hyperparameters are tuned on the validation split only. The test split is touche
 ## Evaluation
 
 | Area | Methods |
-
+|---|---|
 | Primary | AUROC at 4 h, temporal test split, XGBoost against behaviour-only (P1) |
 | Discrimination | AUROC at 8 h, AUPRC, sensitivity and specificity at stated operating points |
 | Calibration | Slope, intercept, Brier score, reliability plots, before and after recalibration (P2) |
@@ -194,7 +252,7 @@ Reporting follows **TRIPOD+AI**; risk of bias is assessed against **PROBAST+AI**
 <br>
 
 | Endpoint | Purpose |
-
+|---|---|
 | `/predict` | Calibrated risk for a prepared feature window |
 | `/explain` | Model drivers for a prediction |
 | `/health` | Service status |
@@ -209,7 +267,7 @@ Reporting follows **TRIPOD+AI**; risk of bias is assessed against **PROBAST+AI**
 ## Data access
 
 | Dataset | Use | Access |
-
+|---|---|---|
 | MIMIC-IV (pinned version, for example v2.2) | Development | Credentialed via PhysioNet. Never committed here |
 | eICU-CRD | External validation | Credentialed via PhysioNet. Used only if enough events are available |
 | MIMIC-IV Demo, eICU Demo | CI, smoke tests, tutorials | Openly licensed |
@@ -220,6 +278,11 @@ Reporting follows **TRIPOD+AI**; risk of bias is assessed against **PROBAST+AI**
 Weights, SHAP background samples, feature statistics and example payloads derived from credentialed data are **not published** unless the data-use agreement has been checked. The public container ships a toy model.
 
 ## Testing and CI
+
+```bash
+make lint     # ruff
+make test     # pytest: unit, leakage, API contract, smoke test on demo data
+```
 
 - **Leakage tests** fail if any patient identifier appears in more than one split.
 - **API contract tests** check schemas and `/model-info`.
@@ -244,7 +307,7 @@ Full documents: [`docs/model_card.md`](docs/model_card.md) · [`docs/data_govern
 ## Roadmap
 
 | Weeks | Deliverable | Gate |
-
+|---|---|---|
 | 1–2 | Skeleton, config, ported pipeline, endpoint mapping, event counts, leakage tests | Pipeline runs on demo data; protocol frozen; **eICU decision** |
 | 3–4 | Baselines and calibration | Metrics table and reliability plots |
 | 5 | SHAP stability and faithfulness; GRU if time allows | GRU cut if it stalls |
